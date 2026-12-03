@@ -44,6 +44,9 @@ type TodayTotals = {
   sales: number;
   cash_sales: number;
   jobs_cash: number;
+  /** Mano de obra y otros servicios de los trabajos en efectivo de hoy. */
+  jobs_labor: number;
+  jobs_other: number;
   debt_cash: number;
   debt_total: number;
   sales_count: number;
@@ -89,6 +92,16 @@ export default async function CashPage({
        COALESCE((SELECT sum(total) FROM jobs
                  WHERE unit_id = $2 AND service_date = current_date AND payment_condition = 'EFECTIVO'
                    AND ($1::text IS NULL OR created_by = $1)), 0) AS jobs_cash,
+       COALESCE((SELECT sum(i.quantity * i.unit_price) FROM job_items i
+                 JOIN jobs j ON j.id = i.job_id
+                 WHERE j.unit_id = $2 AND j.service_date = current_date
+                   AND j.payment_condition = 'EFECTIVO' AND i.kind = 'labor'
+                   AND ($1::text IS NULL OR j.created_by = $1)), 0) AS jobs_labor,
+       COALESCE((SELECT sum(i.quantity * i.unit_price) FROM job_items i
+                 JOIN jobs j ON j.id = i.job_id
+                 WHERE j.unit_id = $2 AND j.service_date = current_date
+                   AND j.payment_condition = 'EFECTIVO' AND i.kind = 'other'
+                   AND ($1::text IS NULL OR j.created_by = $1)), 0) AS jobs_other,
        COALESCE((SELECT sum(amount) FROM debt_payments
                  WHERE unit_id = $2 AND created_at >= date_trunc('day', now()) AND payment_method = 'Efectivo'
                    AND ($1::text IS NULL OR created_by = $1)), 0) AS debt_cash,
@@ -215,7 +228,12 @@ export default async function CashPage({
 
       <div className="mb-5 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard label="Ventas hoy" value={formatMoney(totals?.sales ?? 0)} tone="amber" hint={`${totals?.sales_count ?? 0} ventas`} />
-        <StatCard label="Trabajos efectivo" value={formatMoney(totals?.jobs_cash ?? 0)} tone="green" />
+        <StatCard
+          label="Trabajos efectivo"
+          value={formatMoney(totals?.jobs_cash ?? 0)}
+          tone="green"
+          hint={`Mano de obra ${formatMoney(totals?.jobs_labor ?? 0)} · Otros ${formatMoney(totals?.jobs_other ?? 0)}`}
+        />
         <StatCard label="Cobros de deuda" value={formatMoney(totals?.debt_total ?? 0)} tone="blue" />
         <StatCard label="Ingresos del día" value={formatMoney(grandTotal)} tone="red" hint="Total operativo" />
       </div>

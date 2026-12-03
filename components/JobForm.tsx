@@ -11,6 +11,9 @@ import {
 } from '@/lib/constants';
 import { formatMoney } from '@/lib/format';
 import SubmitButton from '@/components/SubmitButton';
+import JobExtraLines, { type ExtraDraft } from '@/components/JobExtraLines';
+
+export type { ExtraDraft };
 
 export type ClientOption = { id: number; name: string; plate: string };
 export type StockOption = {
@@ -40,6 +43,8 @@ export type JobInitial = {
   notes: string;
   checklist: Record<string, boolean>;
   items: ItemDraft[];
+  labor: ExtraDraft[];
+  other: ExtraDraft[];
 };
 
 const newKey = () =>
@@ -74,6 +79,8 @@ export default function JobForm({
   conditions?: readonly PaymentCondition[];
 }) {
   const [items, setItems] = useState<ItemDraft[]>(initial?.items ?? []);
+  const [labor, setLabor] = useState<ExtraDraft[]>(initial?.labor ?? []);
+  const [other, setOther] = useState<ExtraDraft[]>(initial?.other ?? []);
   const [checklist, setChecklist] = useState<Record<string, boolean>>(initial?.checklist ?? {});
   const [clientId, setClientId] = useState<string>(
     initial?.client_id ? String(initial.client_id) : '',
@@ -86,10 +93,13 @@ export default function JobForm({
   const [articleId, setArticleId] = useState('');
   const [articleQty, setArticleQty] = useState('1');
 
-  const total = useMemo(
+  const itemsTotal = useMemo(
     () => items.reduce((sum, item) => sum + item.quantity * item.unit_price, 0),
     [items],
   );
+  const laborTotal = labor.reduce((sum, line) => sum + (Number(line.cost) || 0), 0);
+  const otherTotal = other.reduce((sum, line) => sum + (Number(line.cost) || 0), 0);
+  const total = itemsTotal + laborTotal + otherTotal;
 
   const addService = () => {
     if (!service) return;
@@ -153,6 +163,24 @@ export default function JobForm({
             unit_price: item.unit_price,
             stock_item_id: item.stock_item_id,
           })),
+        )}
+      />
+      <input
+        type="hidden"
+        name="labor"
+        value={JSON.stringify(
+          labor
+            .filter((line) => line.description.trim() !== '')
+            .map((line) => ({ description: line.description, cost: Number(line.cost) || 0 })),
+        )}
+      />
+      <input
+        type="hidden"
+        name="other"
+        value={JSON.stringify(
+          other
+            .filter((line) => line.description.trim() !== '')
+            .map((line) => ({ description: line.description, cost: Number(line.cost) || 0 })),
         )}
       />
       <input type="hidden" name="checklist" value={JSON.stringify(checklist)} />
@@ -430,10 +458,38 @@ export default function JobForm({
         )}
 
         <p className="mt-3 text-right text-sm text-slate-400">
-          Total:{' '}
-          <span className="text-lg font-bold text-accent">{formatMoney(total)}</span>
+          Subtotal: <span className="font-semibold text-slate-200">{formatMoney(itemsTotal)}</span>
         </p>
       </section>
+
+      <JobExtraLines
+        title="Mano de obra realizada"
+        addLabel="Agregar mano de obra"
+        placeholder="Ej.: Cambio de pastillas de freno y rectificación de discos"
+        emptyMessage="Todavía no agregaste mano de obra."
+        lines={labor}
+        onChange={setLabor}
+      />
+
+      <JobExtraLines
+        title="Otros servicios adicionales"
+        addLabel="Agregar servicio"
+        placeholder="Ej.: Torno de pieza especial o servicio de grúa"
+        emptyMessage="Todavía no agregaste otros servicios."
+        lines={other}
+        onChange={setOther}
+      />
+
+      <div className="card flex flex-wrap items-center justify-between gap-2">
+        <div className="text-xs text-slate-500">
+          Artículos y servicios {formatMoney(itemsTotal)} · Mano de obra {formatMoney(laborTotal)} ·
+          Otros servicios {formatMoney(otherTotal)}
+        </div>
+        <p className="text-sm text-slate-400">
+          Total del trabajo:{' '}
+          <span className="text-lg font-bold text-accent">{formatMoney(total)}</span>
+        </p>
+      </div>
 
       <section className="card">
         <h2 className="card-title">{hideChecklist ? 'Observaciones' : 'Checklist de revisión'}</h2>

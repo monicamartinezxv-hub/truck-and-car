@@ -102,6 +102,15 @@ guardan con scrypt (`lib/auth.ts`).
   elimina su cuenta impaga asociada.
 - El stock descuenta automáticamente por categoría (`SERVICE_TO_STOCK_CATEGORY`) y también por
   artículo elegido; editar un trabajo **no** vuelve a descontar stock.
+- **Mano de obra y otros servicios**: debajo de los artículos, `components/JobForm.tsx` muestra dos
+  bloques de filas libres (`components/JobExtraLines.tsx`) — *Mano de obra realizada* y *Otros
+  servicios adicionales* — con descripción y costo, botón de eliminar por fila y botón para
+  agregar. Se envían en los campos `labor` y `other` y se guardan como líneas de `job_items` con
+  `kind = 'labor' | 'other'` (los servicios y artículos usan `kind = 'item'`), cantidad 1. El total
+  del trabajo, la descripción y la cuenta por cobrar suman las tres clases de línea; sólo
+  `kind = 'item'` descuenta stock. Los ven todos los perfiles con acceso a trabajos (incluidos
+  `admin` y `admin2`). El informe `trabajos`, el reporte `cliente` y el `Cierre de Caja` muestran
+  el desglose, y `/caja` lo muestra como pista en la tarjeta *Trabajos efectivo*.
 - `pg` devuelve `numeric` como string y `date` como Date: `lib/db.ts` registra type parsers para
   que lleguen como `number` y `'YYYY-MM-DD'`.
 - **Informes y Reportes** (`app/(app)/informes/page.tsx`): sin `?report=` muestra la grilla de

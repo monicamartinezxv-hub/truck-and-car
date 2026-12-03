@@ -18,6 +18,7 @@ import PageHeader, { Flash } from '@/components/ui';
 import ConfirmButton from '@/components/ConfirmButton';
 import JobForm, {
   type ClientOption,
+  type ExtraDraft,
   type ItemDraft,
   type StockOption,
 } from '@/components/JobForm';
@@ -45,6 +46,7 @@ type ItemRow = {
   quantity: number;
   unit_price: number;
   stock_item_id: number | null;
+  kind: string;
 };
 
 type ReceivableRow = {
@@ -76,7 +78,7 @@ export default async function JobDetailPage({
   if (!job) notFound();
 
   const items = await query<ItemRow>(
-    'SELECT id, service, quantity, unit_price, stock_item_id FROM job_items WHERE job_id = $1 ORDER BY id',
+    'SELECT id, service, quantity, unit_price, stock_item_id, kind FROM job_items WHERE job_id = $1 ORDER BY id',
     [jobId],
   );
   const clients = await query<ClientOption>(
@@ -100,13 +102,25 @@ export default async function JobDetailPage({
     [jobId, user.unit],
   );
 
-  const initialItems: ItemDraft[] = items.map((item) => ({
-    key: `item-${item.id}`,
-    service: item.service,
-    quantity: item.quantity,
-    unit_price: Number(item.unit_price),
-    stock_item_id: item.stock_item_id,
-  }));
+  const initialItems: ItemDraft[] = items
+    .filter((item) => item.kind !== 'labor' && item.kind !== 'other')
+    .map((item) => ({
+      key: `item-${item.id}`,
+      service: item.service,
+      quantity: item.quantity,
+      unit_price: Number(item.unit_price),
+      stock_item_id: item.stock_item_id,
+    }));
+  const toExtras = (kind: 'labor' | 'other'): ExtraDraft[] =>
+    items
+      .filter((item) => item.kind === kind)
+      .map((item) => ({
+        key: `${kind}-${item.id}`,
+        description: item.service,
+        cost: String(Number(item.unit_price)),
+      }));
+  const initialLabor = toExtras('labor');
+  const initialOther = toExtras('other');
 
   return (
     <div>
@@ -155,6 +169,8 @@ export default async function JobDetailPage({
           notes: job.notes,
           checklist: job.checklist ?? {},
           items: initialItems,
+          labor: initialLabor,
+          other: initialOther,
         }}
         submitLabel="Guardar cambios"
         canEditPrices={canEditPrices(user.role)}

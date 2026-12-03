@@ -27,6 +27,9 @@ type OperatorTotals = {
   paymentsCash: number;
   jobsCash: number;
   jobsCount: number;
+  /** Parte de los trabajos en efectivo cobrada como mano de obra y otros servicios. */
+  labor: number;
+  other: number;
   /** Recaudado por método normalizado: EFECTIVO, TRANSFERENCIA, QR y DEUDA. */
   methods: Record<string, number>;
   history: SessionRow[];
@@ -46,6 +49,12 @@ type MethodTotal = {
   count: number;
 };
 
+type JobLineTotal = {
+  operator: string;
+  kind: string;
+  total: number;
+};
+
 const label = (condition: PaymentCondition) => PAYMENT_CONDITION_LABELS[condition];
 
 const emptyTotals = (operator: string): OperatorTotals => ({
@@ -60,6 +69,8 @@ const emptyTotals = (operator: string): OperatorTotals => ({
   paymentsCash: 0,
   jobsCash: 0,
   jobsCount: 0,
+  labor: 0,
+  other: 0,
   methods: {},
   history: [],
 });
@@ -111,6 +122,21 @@ export default async function CashReport({ params, unit }: { params: ReportParam
        AND ($3 = '' OR created_by = $3)
        AND ($4 = '' OR unit_id = $4)
      GROUP BY created_by`,
+    [from, to, user, unit],
+  );
+
+  // Mano de obra y otros servicios incluidos en los trabajos en efectivo del período.
+  const jobLines = await query<JobLineTotal>(
+    `SELECT j.created_by AS operator, i.kind, sum(i.quantity * i.unit_price) AS total
+     FROM job_items i
+     JOIN jobs j ON j.id = i.job_id
+     WHERE i.kind IN ('labor', 'other')
+       AND j.payment_condition = 'EFECTIVO'
+       AND ($1 = '' OR j.service_date >= $1::date)
+       AND ($2 = '' OR j.service_date <= $2::date)
+       AND ($3 = '' OR j.created_by = $3)
+       AND ($4 = '' OR j.unit_id = $4)
+     GROUP BY j.created_by, i.kind`,
     [from, to, user, unit],
   );
 
@@ -178,6 +204,12 @@ export default async function CashReport({ params, unit }: { params: ReportParam
     row.jobsCount += Number(job.count);
   });
 
+  jobLines.forEach((entry) => {
+    const row = ensure(entry.operator);
+    if (entry.kind === 'labor') row.labor += Number(entry.total);
+    else row.other += Number(entry.total);
+  });
+
   methodTotals.forEach((entry) => {
     const row = ensure(entry.operator);
     row.methods[entry.method] = (row.methods[entry.method] ?? 0) + Number(entry.total);
@@ -195,6 +227,9 @@ export default async function CashReport({ params, unit }: { params: ReportParam
     }),
     { opening: 0, income: 0 },
   );
+
+  const grandLabor = operators.reduce((sum, row) => sum + row.labor, 0);
+  const grandOther = operators.reduce((sum, row) => sum + row.other, 0);
 
   const grandMethods = operators.reduce<Record<string, number>>((acc, row) => {
     Object.entries(row.methods).forEach(([method, total]) => {
@@ -216,6 +251,8 @@ export default async function CashReport({ params, unit }: { params: ReportParam
         <Metric label={`Total ${label('QR')}`} value={formatMoney(grandMethods.QR ?? 0)} />
         <Metric label={label('DEUDA')} value={formatMoney(grandMethods.DEUDA ?? 0)} tone="amber" />
         <Metric label="Sesiones" value={String(sessions.length)} tone="amber" />
+        <Metric label="Mano de obra" value={formatMoney(grandLabor)} />
+        <Metric label="Otros servicios" value={formatMoney(grandOther)} />
       </div>
 
       {operators.length === 0 ? (
@@ -259,6 +296,8 @@ export default async function CashReport({ params, unit }: { params: ReportParam
                 <DetailItem label="Cobros" value={formatMoney(row.paymentsTotal)} />
                 <DetailItem label="Cobros efectivo" value={formatMoney(row.paymentsCash)} />
                 <DetailItem label="Trabajos efectivo" value={formatMoney(row.jobsCash)} />
+                <DetailItem label="Mano de obra (efectivo)" value={formatMoney(row.labor)} />
+                <DetailItem label="Otros servicios (efectivo)" value={formatMoney(row.other)} />
                 <DetailItem label={`Recaudado ${label('EFECTIVO')}`} value={formatMoney(row.methods.EFECTIVO ?? 0)} />
                 <DetailItem
                   label={`Recaudado ${label('TRANSFERENCIA')}`}

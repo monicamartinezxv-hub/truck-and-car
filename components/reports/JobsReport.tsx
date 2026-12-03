@@ -18,6 +18,8 @@ type JobRow = {
   payment_condition: string;
   created_by: string;
   items: string;
+  labor: number;
+  other: number;
 };
 
 export default async function JobsReport({ params, unit }: { params: ReportParams; unit: string }) {
@@ -27,7 +29,11 @@ export default async function JobsReport({ params, unit }: { params: ReportParam
     `SELECT j.id, j.client_name, j.plate, j.service_date, j.end_date, j.description,
             j.total, j.currency, j.payment_condition, j.created_by,
             COALESCE((SELECT string_agg(i.service || ' ×' || i.quantity, ', ')
-                      FROM job_items i WHERE i.job_id = j.id), '') AS items
+                      FROM job_items i WHERE i.job_id = j.id AND i.kind = 'item'), '') AS items,
+            COALESCE((SELECT sum(i.quantity * i.unit_price) FROM job_items i
+                      WHERE i.job_id = j.id AND i.kind = 'labor'), 0) AS labor,
+            COALESCE((SELECT sum(i.quantity * i.unit_price) FROM job_items i
+                      WHERE i.job_id = j.id AND i.kind = 'other'), 0) AS other
      FROM jobs j
      WHERE ($1 = '' OR j.service_date >= $1::date)
        AND ($2 = '' OR j.service_date <= $2::date)
@@ -46,6 +52,8 @@ export default async function JobsReport({ params, unit }: { params: ReportParam
   });
 
   const total = jobs.reduce((sum, job) => sum + Number(job.total), 0);
+  const laborTotal = jobs.reduce((sum, job) => sum + Number(job.labor), 0);
+  const otherTotal = jobs.reduce((sum, job) => sum + Number(job.other), 0);
 
   return (
     <ReportFrame
@@ -56,6 +64,8 @@ export default async function JobsReport({ params, unit }: { params: ReportParam
       <div className="mb-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
         <Metric label="Trabajos" value={String(jobs.length)} tone="amber" />
         <Metric label="Total facturado" value={formatMoney(total)} tone="green" />
+        <Metric label="Mano de obra" value={formatMoney(laborTotal)} />
+        <Metric label="Otros servicios" value={formatMoney(otherTotal)} />
         {Array.from(byOperator.entries()).map(([operator, data]) => (
           <Metric
             key={operator}
@@ -101,6 +111,8 @@ export default async function JobsReport({ params, unit }: { params: ReportParam
               <DetailItem label="Operario" value={job.created_by || '-'} />
               <DetailItem label="Fin" value={job.end_date ? formatDate(job.end_date) : '-'} />
               <DetailItem label="Ítems" value={job.items || '-'} />
+              <DetailItem label="Mano de obra" value={formatMoney(Number(job.labor), job.currency)} />
+              <DetailItem label="Otros servicios" value={formatMoney(Number(job.other), job.currency)} />
             </DetailGrid>
             <Link href={`/taller/${job.id}`} className="btn-link mt-2">
               Ver trabajo completo
