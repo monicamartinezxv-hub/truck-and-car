@@ -8,6 +8,7 @@ import {
   jobOwnerScope,
   paymentConditions,
   seesAllClients,
+  showsLabor,
   stockSection,
   usesMaintenance,
 } from '@/lib/permissions';
@@ -176,6 +177,7 @@ export default async function JobDetailPage({
         canEditPrices={canEditPrices(user.role)}
         hideServices={usesMaintenance(user)}
         hideChecklist={usesMaintenance(user)}
+        hideLabor={!showsLabor(user)}
         conditions={paymentConditions(user)}
       />
 

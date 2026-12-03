@@ -62,6 +62,7 @@ export default function JobForm({
   canEditPrices = false,
   hideServices = false,
   hideChecklist = false,
+  hideLabor = false,
   conditions = PAYMENT_CONDITIONS,
 }: {
   action: (formData: FormData) => void | Promise<void>;
@@ -75,6 +76,8 @@ export default function JobForm({
   hideServices?: boolean;
   /** Garaje 14 / admin2 no usan el checklist de revisión. */
   hideChecklist?: boolean;
+  /** usertaller y usergomeria no cargan mano de obra (ver `showsLabor`). */
+  hideLabor?: boolean;
   /** Condiciones de pago habilitadas para el usuario (ver `paymentConditions`). */
   conditions?: readonly PaymentCondition[];
 }) {
@@ -462,14 +465,16 @@ export default function JobForm({
         </p>
       </section>
 
-      <JobExtraLines
-        title="Mano de obra realizada"
-        addLabel="Agregar mano de obra"
-        placeholder="Ej.: Cambio de pastillas de freno y rectificación de discos"
-        emptyMessage="Todavía no agregaste mano de obra."
-        lines={labor}
-        onChange={setLabor}
-      />
+      {hideLabor ? null : (
+        <JobExtraLines
+          title="Mano de obra realizada"
+          addLabel="Agregar mano de obra"
+          placeholder="Ej.: Cambio de pastillas de freno y rectificación de discos"
+          emptyMessage="Todavía no agregaste mano de obra."
+          lines={labor}
+          onChange={setLabor}
+        />
+      )}
 
       <JobExtraLines
         title="Otros servicios adicionales"
@@ -482,8 +487,9 @@ export default function JobForm({
 
       <div className="card flex flex-wrap items-center justify-between gap-2">
         <div className="text-xs text-slate-500">
-          Artículos y servicios {formatMoney(itemsTotal)} · Mano de obra {formatMoney(laborTotal)} ·
-          Otros servicios {formatMoney(otherTotal)}
+          {`Artículos y servicios ${formatMoney(itemsTotal)}`}
+          {hideLabor ? '' : ` · Mano de obra ${formatMoney(laborTotal)}`}
+          {` · Otros servicios ${formatMoney(otherTotal)}`}
         </div>
         <p className="text-sm text-slate-400">
           Total del trabajo:{' '}

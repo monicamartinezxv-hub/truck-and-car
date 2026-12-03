@@ -6,6 +6,7 @@ import {
   clientVisibilitySql,
   paymentConditions,
   seesAllClients,
+  showsLabor,
   stockSection,
   usesMaintenance,
 } from '@/lib/permissions';
@@ -68,6 +69,7 @@ export default async function NewJobPage({
         canEditPrices={canEditPrices(user.role)}
         hideServices={maintenance}
         hideChecklist={maintenance}
+        hideLabor={!showsLabor(user)}
         conditions={paymentConditions(user)}
       />
     </div>

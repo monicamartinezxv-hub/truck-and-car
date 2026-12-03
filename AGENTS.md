@@ -108,8 +108,10 @@ guardan con scrypt (`lib/auth.ts`).
   agregar. Se envían en los campos `labor` y `other` y se guardan como líneas de `job_items` con
   `kind = 'labor' | 'other'` (los servicios y artículos usan `kind = 'item'`), cantidad 1. El total
   del trabajo, la descripción y la cuenta por cobrar suman las tres clases de línea; sólo
-  `kind = 'item'` descuenta stock. Los ven todos los perfiles con acceso a trabajos (incluidos
-  `admin` y `admin2`). El informe `trabajos`, el reporte `cliente` y el `Cierre de Caja` muestran
+  `kind = 'item'` descuenta stock. El bloque *Mano de obra realizada* lo ven `admin`, `admin2` y
+  `garaje14`; para `usertaller` y `usergomeria` el formulario lo oculta (`showsLabor` en
+  `lib/permissions.ts`, prop `hideLabor` de `JobForm`). *Otros servicios adicionales* lo ven
+  todos los perfiles con acceso a trabajos. El informe `trabajos`, el reporte `cliente` y el `Cierre de Caja` muestran
   el desglose, y `/caja` lo muestra como pista en la tarjeta *Trabajos efectivo*.
 - `pg` devuelve `numeric` como string y `date` como Date: `lib/db.ts` registra type parsers para
   que lleguen como `number` y `'YYYY-MM-DD'`.
