@@ -17,7 +17,8 @@ CREATE TABLE IF NOT EXISTS clients (
   address TEXT NOT NULL DEFAULT '',
   payment_condition TEXT NOT NULL DEFAULT 'EFECTIVO',
   unit_id TEXT NOT NULL DEFAULT 'principal',
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  client_since DATE
 );
 
 CREATE TABLE IF NOT EXISTS client_vehicles (
@@ -174,6 +175,9 @@ ALTER TABLE clients ADD COLUMN IF NOT EXISTS unit_id TEXT NOT NULL DEFAULT 'prin
 -- Autor de cada cliente: los del administrador se comparten con todos, los de un
 -- operario sólo los ve quien los cargó. Las filas anteriores quedan en '' (compartidas).
 ALTER TABLE clients ADD COLUMN IF NOT EXISTS created_by TEXT NOT NULL DEFAULT '';
+
+-- Fecha desde la que el cliente opera con el taller (ficha del cliente).
+ALTER TABLE clients ADD COLUMN IF NOT EXISTS client_since DATE;
 ALTER TABLE stock_items ADD COLUMN IF NOT EXISTS unit_id TEXT NOT NULL DEFAULT 'principal';
 ALTER TABLE tire_records ADD COLUMN IF NOT EXISTS unit_id TEXT NOT NULL DEFAULT 'principal';
 ALTER TABLE jobs ADD COLUMN IF NOT EXISTS unit_id TEXT NOT NULL DEFAULT 'principal';
