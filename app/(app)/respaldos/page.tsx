@@ -1,4 +1,4 @@
-import { DatabaseBackup } from 'lucide-react';
+import { DatabaseBackup, Download } from 'lucide-react';
 import PageHeader, { EmptyState, Flash } from '@/components/ui';
 import SubmitButton from '@/components/SubmitButton';
 import { requireModule } from '@/lib/nav';
@@ -62,7 +62,19 @@ export default async function BackupsPage({
             <tbody>
               {backups.map((backup) => (
                 <tr key={`${backup.kind}-${backup.name}`}>
-                  <td className="font-mono text-xs text-slate-300">{backup.name}</td>
+                  <td className="font-mono text-xs text-slate-300">
+                    {backup.name}
+                    {backup.kind === 'db' ? (
+                      <a
+                        className="mt-1 flex w-fit items-center gap-1 font-sans text-xs text-sky-300 hover:text-sky-200"
+                        href={`/api/respaldos/${encodeURIComponent(backup.name)}`}
+                        download={backup.name}
+                      >
+                        <Download className="h-3.5 w-3.5" />
+                        Descargar
+                      </a>
+                    ) : null}
+                  </td>
                   <td className="text-slate-300">{KIND_LABELS[backup.kind]}</td>
                   <td>
                     <span
@@ -85,8 +97,10 @@ export default async function BackupsPage({
       </div>
 
       <p className="mt-4 text-xs text-slate-500">
-        Se conservan las últimas 14 copias de cada tipo. Para restaurar: <code>scripts/restore-db.sh</code>{' '}
-        y <code>scripts/restore-app.sh</code>.
+        Descargá el <code>.dump</code> y guardalo fuera del servidor: los archivos de esta
+        carpeta se borran si el entorno se recrea. Se conservan las últimas 14 copias de cada
+        tipo. Para restaurar: <code>scripts/restore-db.sh</code> y{' '}
+        <code>scripts/restore-app.sh</code>.
       </p>
     </div>
   );

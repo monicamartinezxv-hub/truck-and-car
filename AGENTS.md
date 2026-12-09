@@ -187,7 +187,10 @@ guardan con scrypt (`lib/auth.ts`).
   `lib/backups.ts#runBackup` + `app/actions/backups.ts#createBackupNow`. `lib/backups.ts#listBackups`
   lee `backups/db` y `backups/app` y marca como automáticas las copias con `-auto-`; la página
   muestra archivo, tipo, origen, fecha y tamaño. Si `pg_dump` no está en el contenedor, el botón
-  devuelve el error del script en el aviso `?err=`.
+  devuelve el error del script en el aviso `?err=`. Cada fila de la base ofrece **Descargar**:
+  `app/api/respaldos/[name]/route.ts` sirve el `.dump` (sólo `admin`, valida que el nombre sea un
+  archivo real de `backups/db` y responde 404 a rutas con `/` o `..`) para guardarlo fuera del
+  entorno, porque `backups/` no está en git y desaparece si el sandbox se recrea.
 - **Alcance de los informes**: `reportScope(session)` (`lib/reports.ts`) devuelve la unidad del
   usuario y `''` para el rol `admin`. Con `''` las consultas de los ocho informes se leen como
   `($n = '' OR unit_id = $n)` y `operatorOptions('')` lista los operarios de todas las unidades, así
