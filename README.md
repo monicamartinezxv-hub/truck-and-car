@@ -26,3 +26,8 @@ docker compose -f docker-compose.base44.yml up -d
 
 La app queda en http://localhost:3000 (login con `admin` / `1234`, ver `AGENTS.md` para el resto de
 usuarios). El esquema y los usuarios iniciales se aplican automáticamente con el servicio `migrate`.
+
+## Producción
+
+Vercel + PostgreSQL gestionado (Neon, Supabase u otro): variables de entorno, migración inicial y
+publicación en [docs/despliegue-vercel.md](docs/despliegue-vercel.md).
