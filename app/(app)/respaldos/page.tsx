@@ -22,7 +22,7 @@ export default async function BackupsPage({
     <div>
       <PageHeader
         title="Historial de Respaldos"
-        subtitle="Copias de la base de datos y del código · automáticas todos los días a las 23:00"
+        subtitle="Copias de la base de datos y del código · automáticas de lunes a sábado a las 20:00"
         actions={
           <form action={createBackupNow}>
             <SubmitButton pendingLabel="Creando copia…">
@@ -97,9 +97,10 @@ export default async function BackupsPage({
       </div>
 
       <p className="mt-4 text-xs text-slate-500">
-        Descargá el <code>.dump</code> y guardalo fuera del servidor: los archivos de esta
-        carpeta se borran si el entorno se recrea. Se conservan las últimas 14 copias de cada
-        tipo. Para restaurar: <code>scripts/restore-db.sh</code> y{' '}
+        Desde las 20:00 de lunes a sábado, con la app abierta como <code>admin</code>, la copia
+        del día se descarga sola. Descargá el <code>.dump</code> y guardalo fuera del servidor:
+        los archivos de esta carpeta se borran si el entorno se recrea. Se conservan las últimas
+        14 copias de cada tipo. Para restaurar: <code>scripts/restore-db.sh</code> y{' '}
         <code>scripts/restore-app.sh</code>.
       </p>
     </div>

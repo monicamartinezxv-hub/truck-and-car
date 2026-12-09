@@ -178,9 +178,9 @@ guardan con scrypt (`lib/auth.ts`).
   después. Nunca usar `docker compose down -v`: borra el volumen `db_data` y con él los datos.
 - **Respaldo automático y módulo `/respaldos`**: el servicio `backup` del compose
   (postgres:16-alpine, `TZ=America/Asuncion`, código montado en `/app`) corre
-  `scripts/backup-schedule.sh`, que compara la hora cada 20 s y una vez por día, a las 23:00
-  (`BACKUP_AT`), ejecuta `scripts/backup-run.sh all` con `BACKUP_ORIGIN=auto` (los archivos llevan
-  `-auto-` en el nombre). `backup-run.sh` es la versión que corre dentro del contenedor: usa
+  `scripts/backup-schedule.sh`, que compara la hora cada 20 s y una vez por día, **de lunes a
+  sábado** a las 20:00 (`BACKUP_AT`, el domingo no corre; `date +%u` distingue el día), ejecuta
+  `scripts/backup-run.sh all` con `BACKUP_ORIGIN=auto` (los archivos llevan `-auto-` en el nombre). `backup-run.sh` es la versión que corre dentro del contenedor: usa
   `pg_dump "$DATABASE_URL"` y `tar` (busybox, soporta `--exclude`). El servicio `web` instala
   `postgresql-client` al arrancar (`apk add`) para que la página **Historial de Respaldos**
   (`/respaldos`, sólo `admin`) pueda crear una copia con el mismo script desde
@@ -191,6 +191,12 @@ guardan con scrypt (`lib/auth.ts`).
   `app/api/respaldos/[name]/route.ts` sirve el `.dump` (sólo `admin`, valida que el nombre sea un
   archivo real de `backups/db` y responde 404 a rutas con `/` o `..`) para guardarlo fuera del
   entorno, porque `backups/` no está en git y desaparece si el sandbox se recrea.
+  **Descarga automática**: `components/AutoBackupDownload.tsx` (montado en `app/(app)/layout.tsx`
+  sólo para `admin`) consulta `app/api/respaldos/auto/route.ts` cada 60 s; pasada la hora
+  (`backupDue()` en `lib/backups.ts`, siempre en zona `America/Asuncion`) el route crea la copia
+  del día con `runBackup('auto')` si todavía no existe y devuelve su nombre, y el navegador la
+  descarga una sola vez por dispositivo (`localStorage` `tc-auto-backup:<archivo>`). Sin una
+  pestaña abierta no hay descarga: el navegador no puede bajar archivos por su cuenta.
 - **Alcance de los informes**: `reportScope(session)` (`lib/reports.ts`) devuelve la unidad del
   usuario y `''` para el rol `admin`. Con `''` las consultas de los ocho informes se leen como
   `($n = '' OR unit_id = $n)` y `operatorOptions('')` lista los operarios de todas las unidades, así

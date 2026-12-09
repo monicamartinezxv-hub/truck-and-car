@@ -4,6 +4,7 @@ import path from 'node:path';
 
 const ROOT = process.cwd();
 const BACKUP_DIR = process.env.BACKUP_DIR || path.join(ROOT, 'backups');
+const TZ = 'America/Asuncion';
 
 export type BackupKind = 'db' | 'app';
 
@@ -53,7 +54,7 @@ export type BackupResult = { ok: boolean; message: string };
  * Crea un respaldo completo (base + código) con el mismo script que usa el
  * servicio automático. Devuelve el resultado para mostrarlo como aviso.
  */
-export function runBackup(): Promise<BackupResult> {
+export function runBackup(origin: 'manual' | 'auto' = 'manual'): Promise<BackupResult> {
   return new Promise((resolve) => {
     const child = spawn('sh', [path.join(ROOT, 'scripts', 'backup-run.sh'), 'all'], {
       cwd: ROOT,
@@ -61,7 +62,7 @@ export function runBackup(): Promise<BackupResult> {
         ...process.env,
         APP_ROOT: ROOT,
         BACKUP_DIR,
-        BACKUP_ORIGIN: 'manual',
+        BACKUP_ORIGIN: origin,
       },
     });
 
@@ -93,6 +94,57 @@ export async function backupFilePath(kind: BackupKind, name: string): Promise<st
   const full = path.join(BACKUP_DIR, kind, name);
   const info = await stat(full).catch(() => null);
   return info?.isFile() ? full : null;
+}
+
+/** Días en que corre la copia automática (domingo no). */
+const AUTO_WEEKDAYS = new Set(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']);
+
+/** Hora y día de la semana en Asunción, sin depender del reloj del contenedor. */
+function asuncionClock(now: Date): { weekday: string; minutes: number } {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: TZ,
+    weekday: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(now);
+  const value = (type: string) => parts.find((part) => part.type === type)?.value ?? '';
+  return { weekday: value('weekday'), minutes: Number(value('hour')) * 60 + Number(value('minute')) };
+}
+
+/** `BACKUP_AT` (`HH:MM`, por defecto 20:00) en minutos desde la medianoche. */
+export function backupAtMinutes(): number {
+  const [hour, minute] = (process.env.BACKUP_AT || '20:00').split(':').map(Number);
+  return (Number.isFinite(hour) ? hour : 20) * 60 + (Number.isFinite(minute) ? minute : 0);
+}
+
+/** La copia automática corre de lunes a sábado a partir de la hora configurada. */
+export function backupDue(now: Date = new Date(), at: number = backupAtMinutes()): boolean {
+  const { weekday, minutes } = asuncionClock(now);
+  return AUTO_WEEKDAYS.has(weekday) && minutes >= at;
+}
+
+/** Fecha de Asunción como `YYYYMMDD`, el sello que llevan los nombres de archivo. */
+export function asuncionStamp(now: Date = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: TZ,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  })
+    .format(now)
+    .replaceAll('-', '');
+}
+
+/** Copia de la base del día en curso, si ya se creó. */
+export async function todaysDbBackup(now: Date = new Date()): Promise<BackupEntry | null> {
+  const stamp = asuncionStamp(now);
+  const entries = await listFolder('db', 'db');
+  return (
+    entries
+      .filter((entry) => entry.name.includes(stamp))
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())[0] ?? null
+  );
 }
 
 export function formatBackupSize(bytes: number): string {
