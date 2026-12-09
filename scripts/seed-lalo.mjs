@@ -101,12 +101,22 @@ async function main() {
       const clientId = ids.get(clientName);
       const total = Number(cost);
       const exists = await db.query(
-        `SELECT 1 FROM jobs
+        `SELECT id FROM jobs
          WHERE client_id = $1 AND unit_id = $2 AND service_date = $3::date
-           AND total = $4 AND description = $5`,
+           AND total = $4 AND description = $5
+         LIMIT 1`,
         [clientId, UNIT, date, total, description],
       );
       if (exists.rowCount > 0) {
+        // Ya cargado: sólo se sincroniza el usuario asignado al trabajo y a su cuenta.
+        await db.query('UPDATE jobs SET created_by = $1 WHERE id = $2', [
+          user || '',
+          exists.rows[0].id,
+        ]);
+        await db.query('UPDATE receivables SET created_by = $1 WHERE job_id = $2', [
+          user || '',
+          exists.rows[0].id,
+        ]);
         skipped += 1;
         continue;
       }

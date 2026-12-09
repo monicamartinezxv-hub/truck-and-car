@@ -26,7 +26,7 @@ export const RECORDS = [
   ['Derlis Ortiz', '2026-10-05', 'Montaje, Rotación', null, 140000, 'DEUDA', USER],
   ['Porfirio Ortiz', '2026-10-05', 'Montaje, Rotación', null, 180000, 'DEUDA', USER],
   ['Porfirio Ortiz', '2026-10-06', 'Rotación', null, 40000, 'DEUDA', USER],
-  ['Castillo', '2026-10-06', 'Montaje, Venta de cubiertas usadas', null, 300000, 'DEUDA', null],
+  ['Castillo', '2026-10-06', 'Montaje, Venta de cubiertas usadas', null, 300000, 'DEUDA', USER],
   ['Porfirio Ortiz', '2026-10-06', 'Montaje', null, 125000, 'EFECTIVO', USER],
   ['Osvaldo', '2026-10-06', 'Montaje', null, 550000, 'DEUDA', USER],
   ['Derlis Ortiz', '2026-10-07', 'Montaje, Rotación', null, 160000, 'DEUDA', USER],
@@ -41,9 +41,9 @@ export const RECORDS = [
   ['Lalo', '2026-10-15', 'Montaje', null, 75000, 'DEUDA', USER],
   ['Torales', '2026-10-15', 'Rotación', null, 40000, 'EFECTIVO', USER],
   ['Eladio', '2026-10-17', 'Montaje', null, 50000, 'DEUDA', USER],
-  ['Juan Chavez', '2026-10-17', 'Montaje', null, 125000, 'DEUDA', null],
+  ['Juan Chavez', '2026-10-17', 'Montaje', null, 125000, 'DEUDA', USER],
   ['Todo evento', '2026-10-17', 'Vulcanización', null, 60000, 'DEUDA', USER],
-  ['Porfirio Ortiz', '2026-10-17', 'Montaje, Rotación', null, 315000, 'DEUDA', null],
+  ['Porfirio Ortiz', '2026-10-17', 'Montaje, Rotación', null, 315000, 'DEUDA', USER],
 ];
 
 // Cuenta por cobrar del reporte sin trabajo asociado: va a nombre de Lalo (cliente de la hoja).
