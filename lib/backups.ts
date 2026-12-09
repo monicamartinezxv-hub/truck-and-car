@@ -84,6 +84,17 @@ export function runBackup(): Promise<BackupResult> {
   });
 }
 
+/**
+ * Ruta absoluta de un respaldo ya creado, o null si el nombre no es válido
+ * (con barras o `..`) o el archivo no existe. La usa la descarga del historial.
+ */
+export async function backupFilePath(kind: BackupKind, name: string): Promise<string | null> {
+  if (!name || path.basename(name) !== name) return null;
+  const full = path.join(BACKUP_DIR, kind, name);
+  const info = await stat(full).catch(() => null);
+  return info?.isFile() ? full : null;
+}
+
 export function formatBackupSize(bytes: number): string {
   if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   return `${Math.max(1, Math.round(bytes / 1024))} KB`;
