@@ -7,7 +7,7 @@ export const UNIT = 'principal';
 export const SINCE = '2026-06-10';
 
 export const CLIENTS = [
-  { name: 'Lalo', ci_ruc: '0', phone: '', address: '', condition: 'DEUDA', since: SINCE },
+  { name: 'Lalo', ci_ruc: '0', phone: '', address: '', condition: 'EFECTIVO', since: SINCE },
   { name: 'Osvaldo', ci_ruc: '', phone: '', address: '', condition: 'DEUDA', since: SINCE },
   { name: 'Derlis Ortiz', ci_ruc: '', phone: '', address: '', condition: 'DEUDA', since: SINCE },
   { name: 'Porfirio Ortiz', ci_ruc: '', phone: '', address: '', condition: 'DEUDA', since: SINCE },

@@ -67,9 +67,10 @@ export async function runHistory({ client: CLIENT, records: RECORDS }) {
 
     if (clientId) {
       await client.query(
-        `UPDATE clients SET ci_ruc = $1, phone = $2, address = $3, payment_condition = $4
+        `UPDATE clients SET ci_ruc = $1, phone = $2, address = $3, payment_condition = $4,
+                client_since = $7::date
          WHERE id = $5 AND unit_id = $6`,
-        [CLIENT.ci_ruc, CLIENT.phone, CLIENT.address, CLIENT.condition, clientId, CLIENT.unit],
+        [CLIENT.ci_ruc, CLIENT.phone, CLIENT.address, CLIENT.condition, clientId, CLIENT.unit, CLIENT.since],
       );
       console.log(`Cliente actualizado: ${CLIENT.name} (id ${clientId})`);
     } else {
@@ -80,8 +81,9 @@ export async function runHistory({ client: CLIENT, records: RECORDS }) {
       ).rows[0].next;
       const inserted = await client.query(
         `INSERT INTO clients
-          (client_code, name, ci_ruc, phone, address, payment_condition, unit_id, created_by, created_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::date + time '09:00')
+          (client_code, name, ci_ruc, phone, address, payment_condition, unit_id, created_by,
+           created_at, client_since)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::date + time '09:00', $10::date)
          RETURNING id`,
         [
           `CLI-${String(next).padStart(4, '0')}`,
@@ -92,7 +94,8 @@ export async function runHistory({ client: CLIENT, records: RECORDS }) {
           CLIENT.condition,
           CLIENT.unit,
           CLIENT.createdBy,
-          CLIENT.since,
+          CLIENT.since, // created_at
+          CLIENT.since, // client_since
         ],
       );
       clientId = inserted.rows[0].id;

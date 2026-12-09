@@ -28,9 +28,10 @@ async function upsertClient(db, client, stats) {
   );
   if (found.rows[0]) {
     await db.query(
-      `UPDATE clients SET ci_ruc = $1, phone = $2, address = $3, payment_condition = $4
+      `UPDATE clients SET ci_ruc = $1, phone = $2, address = $3, payment_condition = $4,
+              client_since = $7::date
        WHERE id = $5 AND unit_id = $6`,
-      [client.ci_ruc, client.phone, client.address, client.condition, found.rows[0].id, UNIT],
+      [client.ci_ruc, client.phone, client.address, client.condition, found.rows[0].id, UNIT, client.since],
     );
     stats.updated += 1;
     return found.rows[0].id;
@@ -45,8 +46,9 @@ async function upsertClient(db, client, stats) {
   ).rows[0].next;
   const inserted = await db.query(
     `INSERT INTO clients
-      (client_code, name, ci_ruc, phone, address, payment_condition, unit_id, created_by, created_at)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::date + time '09:00')
+      (client_code, name, ci_ruc, phone, address, payment_condition, unit_id, created_by,
+       created_at, client_since)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::date + time '09:00', $10::date)
      RETURNING id`,
     [
       `CLI-${String(next).padStart(4, '0')}`,
@@ -57,6 +59,7 @@ async function upsertClient(db, client, stats) {
       client.condition,
       UNIT,
       RECORDS[0][6],
+      client.since,
       client.since,
     ],
   );
@@ -98,12 +101,22 @@ async function main() {
       const clientId = ids.get(clientName);
       const total = Number(cost);
       const exists = await db.query(
-        `SELECT 1 FROM jobs
+        `SELECT id FROM jobs
          WHERE client_id = $1 AND unit_id = $2 AND service_date = $3::date
-           AND total = $4 AND description = $5`,
+           AND total = $4 AND description = $5
+         LIMIT 1`,
         [clientId, UNIT, date, total, description],
       );
       if (exists.rowCount > 0) {
+        // Ya cargado: sólo se sincroniza el usuario asignado al trabajo y a su cuenta.
+        await db.query('UPDATE jobs SET created_by = $1 WHERE id = $2', [
+          user || '',
+          exists.rows[0].id,
+        ]);
+        await db.query('UPDATE receivables SET created_by = $1 WHERE job_id = $2', [
+          user || '',
+          exists.rows[0].id,
+        ]);
         skipped += 1;
         continue;
       }
@@ -115,7 +128,7 @@ async function main() {
            created_by, unit_id, created_at)
          VALUES ($1, $2, $3, $4::date, $5, $6, $7, $8, $9, $4::date + time '12:00')
          RETURNING id`,
-        [clientId, clientName, chapa, date, payment, total, description, user, UNIT],
+        [clientId, clientName, chapa, date, payment, total, description, user || '', UNIT],
       );
       await db.query(
         `INSERT INTO job_items (job_id, service, quantity, unit_price, kind)
@@ -140,7 +153,7 @@ async function main() {
           description,
           date,
           total,
-          user,
+          user || '',
           UNIT,
         ],
       );
