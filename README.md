@@ -54,3 +54,8 @@ Para volver atrás:
 (`pre-restore-<fecha>.dump`) y reemplaza todos los datos dentro de una sola transacción.
 `restore-app.sh` extrae el código en una carpeta nueva (`restores/`), nunca encima de la copia en
 uso.
+
+## Producción
+
+Vercel + PostgreSQL gestionado (Neon, Supabase u otro): variables de entorno, migración inicial y
+publicación en [docs/despliegue-vercel.md](docs/despliegue-vercel.md).
