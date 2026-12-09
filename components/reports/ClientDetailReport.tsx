@@ -31,6 +31,8 @@ type JobRow = {
   created_by: string;
   plate: string;
   items: string;
+  labor: number;
+  other: number;
 };
 
 type AccountRow = {
@@ -90,7 +92,11 @@ export default async function ClientDetailReport({ params, unit }: { params: Rep
         `SELECT j.id, j.service_date, j.description, j.total, j.currency, j.payment_condition,
                 j.created_by, j.plate,
                 COALESCE((SELECT string_agg(i.service || ' ×' || i.quantity, ', ')
-                          FROM job_items i WHERE i.job_id = j.id), '') AS items
+                          FROM job_items i WHERE i.job_id = j.id AND i.kind = 'item'), '') AS items,
+                COALESCE((SELECT sum(i.quantity * i.unit_price) FROM job_items i
+                          WHERE i.job_id = j.id AND i.kind = 'labor'), 0) AS labor,
+                COALESCE((SELECT sum(i.quantity * i.unit_price) FROM job_items i
+                          WHERE i.job_id = j.id AND i.kind = 'other'), 0) AS other
          FROM jobs j
          WHERE j.client_id = $1
            AND ($2 = '' OR j.service_date >= $2::date) AND ($3 = '' OR j.service_date <= $3::date)
@@ -234,6 +240,8 @@ export default async function ClientDetailReport({ params, unit }: { params: Rep
                     <DetailItem label="Patente" value={job.plate || '-'} />
                     <DetailItem label="Operario" value={job.created_by || '-'} />
                     <DetailItem label="Ítems" value={job.items || '-'} />
+                    <DetailItem label="Mano de obra" value={formatMoney(Number(job.labor), job.currency)} />
+                    <DetailItem label="Otros servicios" value={formatMoney(Number(job.other), job.currency)} />
                   </DetailGrid>
                   <Link href={`/taller/${job.id}`} className="btn-link mt-2">
                     Ver trabajo completo

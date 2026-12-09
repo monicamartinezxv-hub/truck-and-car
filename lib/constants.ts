@@ -70,6 +70,17 @@ export const SERVICE_TO_STOCK_CATEGORY: Record<string, string> = {
   'Cambio de aceite': 'Aceite',
 };
 
+/** Tipos de línea de un trabajo (columna `job_items.kind`). */
+export const JOB_LINE_KINDS = ['item', 'labor', 'other'] as const;
+export type JobLineKind = (typeof JOB_LINE_KINDS)[number];
+
+/** Etiqueta legible de cada tipo de línea (trabajo y reportes). */
+export const JOB_LINE_LABELS: Record<JobLineKind, string> = {
+  item: 'Servicio o artículo',
+  labor: 'Mano de obra',
+  other: 'Otros servicios',
+};
+
 export const CHECKLIST_ITEMS = [
   'Frenos',
   'Luces',

@@ -41,7 +41,8 @@ export default async function DashboardPage() {
       (SELECT count(*) FROM clients WHERE unit_id = $1)::int AS clients,
       (SELECT count(*) FROM jobs WHERE unit_id = $1 AND service_date = current_date
         AND ($2::text IS NULL OR created_by = $2))::int AS jobs_today,
-      COALESCE((SELECT sum(balance) FROM receivables WHERE unit_id = $1 AND NOT paid), 0) AS receivable,
+      COALESCE((SELECT sum(balance) FROM receivables WHERE unit_id = $1 AND NOT paid
+        AND ($2::text IS NULL OR created_by = $2)), 0) AS receivable,
       COALESCE((SELECT sum(amount) FROM sales WHERE unit_id = $1), 0) AS sales`,
     [user.unit, scope],
   );
@@ -57,10 +58,11 @@ export default async function DashboardPage() {
     `SELECT client_name, sum(balance) AS total, min(service_date) AS oldest, max(currency) AS currency
      FROM receivables
      WHERE unit_id = $1 AND NOT paid AND service_date < current_date - interval '30 days'
+       AND ($2::text IS NULL OR created_by = $2)
      GROUP BY client_name
      ORDER BY total DESC
      LIMIT 5`,
-    [user.unit],
+    [user.unit, scope],
   );
 
   return (
@@ -83,7 +85,7 @@ export default async function DashboardPage() {
           label="Por cobrar"
           value={formatMoney(totals?.receivable ?? 0)}
           tone="red"
-          hint="Saldos abiertos"
+          hint={scope ? 'Sólo tus saldos' : 'Saldos abiertos'}
         />
         <StatCard label="Ventas total" value={formatMoney(totals?.sales ?? 0)} tone="amber" hint="Acumulado" />
       </div>

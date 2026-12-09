@@ -116,8 +116,36 @@ export default async function ClientDetailPage({
         <StatCard label="Condición" value={client.payment_condition} tone="green" />
       </div>
 
+      <details className="panel mb-5">
+        <summary>Editar cliente</summary>
+        <div className="border-t border-surface/60 p-4">
+          <ClientForm
+            action={updateClient}
+            submitLabel="Guardar cambios"
+            showVehicles={withVehicles}
+            conditions={paymentConditions(user)}
+            initial={{
+              id: client.id,
+              name: client.name,
+              ci_ruc: client.ci_ruc,
+              phone: client.phone,
+              address: client.address,
+              payment_condition: client.payment_condition,
+              vehicles: vehicles.map((vehicle) => ({
+                id: vehicle.id,
+                brand: vehicle.brand,
+                model: vehicle.model,
+                engine: vehicle.engine,
+                plate: vehicle.plate,
+                transmission: vehicle.transmission,
+              })),
+            }}
+          />
+        </div>
+      </details>
+
       <div className="grid gap-4 lg:grid-cols-3">
-        <div className="space-y-4 lg:col-span-2">
+        <div className="min-w-0 space-y-4 lg:col-span-2">
           <section className="card overflow-x-auto">
             <h2 className="card-title">Historial de trabajos</h2>
             {jobs.length === 0 ? (
@@ -196,7 +224,7 @@ export default async function ClientDetailPage({
           </section>
         </div>
 
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           {withVehicles ? (
           <section className="card">
             <h2 className="card-title">Vehículos</h2>
@@ -235,34 +263,6 @@ export default async function ClientDetailPage({
           </section>
         </div>
       </div>
-
-      <details className="panel mt-5">
-        <summary>Editar cliente</summary>
-        <div className="border-t border-surface/60 p-4">
-          <ClientForm
-            action={updateClient}
-            submitLabel="Guardar cambios"
-            showVehicles={withVehicles}
-            conditions={paymentConditions(user)}
-            initial={{
-              id: client.id,
-              name: client.name,
-              ci_ruc: client.ci_ruc,
-              phone: client.phone,
-              address: client.address,
-              payment_condition: client.payment_condition,
-              vehicles: vehicles.map((vehicle) => ({
-                id: vehicle.id,
-                brand: vehicle.brand,
-                model: vehicle.model,
-                engine: vehicle.engine,
-                plate: vehicle.plate,
-                transmission: vehicle.transmission,
-              })),
-            }}
-          />
-        </div>
-      </details>
 
       {user.role === 'admin' ? (
         <form action={deleteClient} className="mt-3">

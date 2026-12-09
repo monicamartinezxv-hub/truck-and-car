@@ -17,7 +17,8 @@ CREATE TABLE IF NOT EXISTS clients (
   address TEXT NOT NULL DEFAULT '',
   payment_condition TEXT NOT NULL DEFAULT 'EFECTIVO',
   unit_id TEXT NOT NULL DEFAULT 'principal',
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  client_since DATE
 );
 
 CREATE TABLE IF NOT EXISTS client_vehicles (
@@ -80,7 +81,8 @@ CREATE TABLE IF NOT EXISTS job_items (
   service TEXT NOT NULL,
   quantity INTEGER NOT NULL DEFAULT 1,
   unit_price NUMERIC(14,2) NOT NULL DEFAULT 0,
-  stock_item_id INTEGER REFERENCES stock_items(id) ON DELETE SET NULL
+  stock_item_id INTEGER REFERENCES stock_items(id) ON DELETE SET NULL,
+  kind TEXT NOT NULL DEFAULT 'item'
 );
 
 CREATE TABLE IF NOT EXISTS receivables (
@@ -173,6 +175,9 @@ ALTER TABLE clients ADD COLUMN IF NOT EXISTS unit_id TEXT NOT NULL DEFAULT 'prin
 -- Autor de cada cliente: los del administrador se comparten con todos, los de un
 -- operario sólo los ve quien los cargó. Las filas anteriores quedan en '' (compartidas).
 ALTER TABLE clients ADD COLUMN IF NOT EXISTS created_by TEXT NOT NULL DEFAULT '';
+
+-- Fecha desde la que el cliente opera con el taller (ficha del cliente).
+ALTER TABLE clients ADD COLUMN IF NOT EXISTS client_since DATE;
 ALTER TABLE stock_items ADD COLUMN IF NOT EXISTS unit_id TEXT NOT NULL DEFAULT 'principal';
 ALTER TABLE tire_records ADD COLUMN IF NOT EXISTS unit_id TEXT NOT NULL DEFAULT 'principal';
 ALTER TABLE jobs ADD COLUMN IF NOT EXISTS unit_id TEXT NOT NULL DEFAULT 'principal';
@@ -191,6 +196,11 @@ UPDATE jobs SET payment_condition = 'EFECTIVO' WHERE payment_condition = 'Contad
 UPDATE clients SET payment_condition = 'DEUDA' WHERE payment_condition = 'Deuda';
 UPDATE jobs SET payment_condition = 'DEUDA' WHERE payment_condition = 'Deuda';
 
+-- Líneas de un trabajo: 'item' (servicio o artículo), 'labor' (mano de obra) y
+-- 'other' (otros servicios). El total del trabajo suma las tres.
+ALTER TABLE job_items ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'item';
+
+CREATE INDEX IF NOT EXISTS idx_job_items_kind ON job_items (job_id, kind);
 CREATE INDEX IF NOT EXISTS idx_clients_unit ON clients (unit_id);
 CREATE INDEX IF NOT EXISTS idx_stock_items_unit ON stock_items (unit_id);
 CREATE INDEX IF NOT EXISTS idx_tire_records_unit ON tire_records (unit_id);

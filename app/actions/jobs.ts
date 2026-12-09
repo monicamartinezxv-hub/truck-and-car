@@ -13,6 +13,7 @@ import {
   DEBT_CONDITION,
   SERVICE_TO_STOCK_CATEGORY,
   parsePaymentCondition,
+  type JobLineKind,
   type PaymentCondition,
 } from '@/lib/constants';
 
@@ -21,6 +22,8 @@ export type JobItemInput = {
   quantity: number;
   unit_price: number;
   stock_item_id?: number | null;
+  /** 'item' = servicio/artículo, 'labor' = mano de obra, 'other' = otros servicios. */
+  kind: JobLineKind;
 };
 
 function parseItems(raw: FormDataEntryValue | null): JobItemInput[] {
@@ -34,11 +37,51 @@ function parseItems(raw: FormDataEntryValue | null): JobItemInput[] {
         quantity: Math.max(1, Number(item.quantity) || 1),
         unit_price: Math.max(0, Number(item.unit_price) || 0),
         stock_item_id: item.stock_item_id ? Number(item.stock_item_id) : null,
+        kind: 'item' as JobLineKind,
       }))
       .filter((item) => item.service !== '');
   } catch {
     return [];
   }
+}
+
+/**
+ * Mano de obra y otros servicios: filas libres de descripción + costo que se
+ * guardan como líneas del trabajo (cantidad 1) y no descuentan stock.
+ */
+function parseExtraLines(raw: FormDataEntryValue | null, kind: JobLineKind): JobItemInput[] {
+  if (typeof raw !== 'string' || !raw.trim()) return [];
+  try {
+    const parsed = JSON.parse(raw) as { description?: string; cost?: number | string }[];
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .map((line) => ({
+        service: String(line.description ?? '').trim(),
+        quantity: 1,
+        unit_price: Math.max(0, Number(line.cost) || 0),
+        stock_item_id: null,
+        kind,
+      }))
+      .filter((line) => line.service !== '');
+  } catch {
+    return [];
+  }
+}
+
+/** Todas las líneas del trabajo: artículos/servicios, mano de obra y otros. */
+function parseJobLines(formData: FormData) {
+  const items = parseItems(formData.get('items'));
+  const labor = parseExtraLines(formData.get('labor'), 'labor');
+  const other = parseExtraLines(formData.get('other'), 'other');
+  return { items, labor, other, lines: [...items, ...labor, ...other] };
+}
+
+function linesTotal(lines: JobItemInput[]): number {
+  return lines.reduce((sum, line) => sum + line.quantity * line.unit_price, 0);
+}
+
+function linesDescription(lines: JobItemInput[]): string {
+  return lines.map((line) => line.service).join(', ');
 }
 
 /**
@@ -134,14 +177,16 @@ async function deductStock(client: PoolClient, items: JobItemInput[], unit: stri
 
 export async function createJob(formData: FormData) {
   const user = await requireUser();
-  const items = await withOfficialPrices(parseItems(formData.get('items')), user.role, user.unit);
+  const parsed = parseJobLines(formData);
+  const items = await withOfficialPrices(parsed.items, user.role, user.unit);
+  const lines = [...items, ...parsed.labor, ...parsed.other];
   const fields = jobFields(formData, paymentConditions(user));
 
-  if (items.length === 0) {
-    redirect(flashError('/taller/nuevo', 'Agregá al menos un servicio o artículo'));
+  if (lines.length === 0) {
+    redirect(flashError('/taller/nuevo', 'Agregá al menos un servicio, artículo o mano de obra'));
   }
 
-  const total = items.reduce((sum, item) => sum + item.quantity * item.unit_price, 0);
+  const total = linesTotal(lines);
   const checklist = parseChecklist(formData.get('checklist'));
 
   await withTransaction(async (client) => {
@@ -154,7 +199,7 @@ export async function createJob(formData: FormData) {
         ).rows[0]
       : null;
 
-    const description = items.map((item) => item.service).join(', ');
+    const description = linesDescription(lines);
 
     const inserted = await client.query<{ id: number }>(
       `INSERT INTO jobs
@@ -180,14 +225,15 @@ export async function createJob(formData: FormData) {
     );
     const id = inserted.rows[0].id;
 
-    for (const item of items) {
+    for (const line of lines) {
       await client.query(
-        `INSERT INTO job_items (job_id, service, quantity, unit_price, stock_item_id)
-         VALUES ($1, $2, $3, $4, $5)`,
-        [id, item.service, item.quantity, item.unit_price, item.stock_item_id ?? null],
+        `INSERT INTO job_items (job_id, service, quantity, unit_price, stock_item_id, kind)
+         VALUES ($1, $2, $3, $4, $5, $6)`,
+        [id, line.service, line.quantity, line.unit_price, line.stock_item_id ?? null, line.kind],
       );
     }
 
+    // Sólo los artículos y servicios descuentan stock; la mano de obra no.
     await deductStock(client, items, user.unit);
 
     if (fields.payment_condition === DEBT_CONDITION && total > 0) {
@@ -226,13 +272,15 @@ export async function updateJob(formData: FormData) {
   const jobId = Number(formData.get('id'));
   if (!jobId) redirect(flashError('/taller', 'Trabajo inválido'));
 
-  const items = await withOfficialPrices(parseItems(formData.get('items')), user.role, user.unit);
-  if (items.length === 0) {
+  const parsed = parseJobLines(formData);
+  const items = await withOfficialPrices(parsed.items, user.role, user.unit);
+  const lines = [...items, ...parsed.labor, ...parsed.other];
+  if (lines.length === 0) {
     redirect(flashError(`/taller/${jobId}`, 'El trabajo necesita al menos un ítem'));
   }
   const fields = jobFields(formData, paymentConditions(user));
   const checklist = parseChecklist(formData.get('checklist'));
-  const total = items.reduce((sum, item) => sum + item.quantity * item.unit_price, 0);
+  const total = linesTotal(lines);
 
   const scope = jobOwnerScope(user);
 
@@ -246,7 +294,7 @@ export async function updateJob(formData: FormData) {
       redirect(flashError('/taller', 'Trabajo no encontrado'));
     }
 
-    const description = items.map((item) => item.service).join(', ');
+    const description = linesDescription(lines);
     await client.query(
       `UPDATE jobs SET client_id = $1, plate = $2, service_date = $3, end_date = $4,
          currency = $5, payment_condition = $6, total = $7, description = $8, notes = $9,
@@ -269,11 +317,11 @@ export async function updateJob(formData: FormData) {
     );
 
     await client.query('DELETE FROM job_items WHERE job_id = $1', [jobId]);
-    for (const item of items) {
+    for (const line of lines) {
       await client.query(
-        `INSERT INTO job_items (job_id, service, quantity, unit_price, stock_item_id)
-         VALUES ($1, $2, $3, $4, $5)`,
-        [jobId, item.service, item.quantity, item.unit_price, item.stock_item_id ?? null],
+        `INSERT INTO job_items (job_id, service, quantity, unit_price, stock_item_id, kind)
+         VALUES ($1, $2, $3, $4, $5, $6)`,
+        [jobId, line.service, line.quantity, line.unit_price, line.stock_item_id ?? null, line.kind],
       );
     }
 
