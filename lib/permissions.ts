@@ -45,6 +45,17 @@ export function usesMaintenance(user: Pick<UserLike, 'username' | 'role'>): bool
   return user.username === 'garaje14' || user.username === 'admin2' || user.role === 'admin2';
 }
 
+/**
+ * Mano de obra: los operarios de Casa Central (usertaller y usergomeria) no
+ * cargan mano de obra en sus trabajos, así que el bloque no aparece en el
+ * formulario. Admin, admin2 y garaje14 lo siguen usando.
+ */
+const NO_LABOR_USERS = ['usertaller', 'usergomeria'];
+
+export function showsLabor(user: Pick<UserLike, 'username'>): boolean {
+  return !NO_LABOR_USERS.includes(user.username);
+}
+
 /** Nombre del módulo de trabajos según el perfil. */
 export function workshopLabel(user: Pick<UserLike, 'username' | 'role'>): string {
   return usesMaintenance(user) ? 'Mantenimiento' : 'Gomería / Taller';

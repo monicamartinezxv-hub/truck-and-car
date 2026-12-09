@@ -102,6 +102,17 @@ guardan con scrypt (`lib/auth.ts`).
   elimina su cuenta impaga asociada.
 - El stock descuenta automáticamente por categoría (`SERVICE_TO_STOCK_CATEGORY`) y también por
   artículo elegido; editar un trabajo **no** vuelve a descontar stock.
+- **Mano de obra y otros servicios**: debajo de los artículos, `components/JobForm.tsx` muestra dos
+  bloques de filas libres (`components/JobExtraLines.tsx`) — *Mano de obra realizada* y *Otros
+  servicios adicionales* — con descripción y costo, botón de eliminar por fila y botón para
+  agregar. Se envían en los campos `labor` y `other` y se guardan como líneas de `job_items` con
+  `kind = 'labor' | 'other'` (los servicios y artículos usan `kind = 'item'`), cantidad 1. El total
+  del trabajo, la descripción y la cuenta por cobrar suman las tres clases de línea; sólo
+  `kind = 'item'` descuenta stock. El bloque *Mano de obra realizada* lo ven `admin`, `admin2` y
+  `garaje14`; para `usertaller` y `usergomeria` el formulario lo oculta (`showsLabor` en
+  `lib/permissions.ts`, prop `hideLabor` de `JobForm`). *Otros servicios adicionales* lo ven
+  todos los perfiles con acceso a trabajos. El informe `trabajos`, el reporte `cliente` y el `Cierre de Caja` muestran
+  el desglose, y `/caja` lo muestra como pista en la tarjeta *Trabajos efectivo*.
 - `pg` devuelve `numeric` como string y `date` como Date: `lib/db.ts` registra type parsers para
   que lleguen como `number` y `'YYYY-MM-DD'`.
 - **Informes y Reportes** (`app/(app)/informes/page.tsx`): sin `?report=` muestra la grilla de
@@ -155,6 +166,31 @@ guardan con scrypt (`lib/auth.ts`).
   campo `vehicles`, `updateClient` sólo sincroniza vehículos cuando el campo llegó (si no, borraría
   los ya cargados). `typesStockCategory()` hace que `admin2` escriba la **Categoría** del artículo
   como texto libre en `/stock/garaje14`; `admin` mantiene el selector `STOCK_CATEGORIES`.
+- **Respaldos** (`scripts/backup.sh`, `scripts/restore-db.sh`, `scripts/restore-app.sh`): corren en
+  el host con Docker, no dentro de un contenedor. `backup.sh` hace `pg_dump -Fc` con
+  `docker compose exec db` (usa `$BASE44_CONFIG_ROOT/docker-compose.base44.yml` si existe, si no el
+  compose del repo; proyecto `app`) y verifica el archivo con `pg_restore -l`; el respaldo de código
+  es un `tar.gz` del árbol sin `node_modules`, `.next`, `.git`, `backups` ni `restores`. Todo va a
+  `backups/` (ignorado por git, 14 archivos por tipo, `BACKUP_KEEP` lo cambia). `restore-db.sh`
+  pide confirmación, guarda `backups/db/pre-restore-<fecha>.dump` antes de tocar nada, hace
+  `DROP SCHEMA public CASCADE` + `CREATE SCHEMA public` y restaura con `pg_restore
+  --single-transaction`; si el dump es de un esquema viejo hay que correr `run --rm migrate`
+  después. Nunca usar `docker compose down -v`: borra el volumen `db_data` y con él los datos.
+- **Respaldo automático y módulo `/respaldos`**: el servicio `backup` del compose
+  (postgres:16-alpine, `TZ=America/Asuncion`, código montado en `/app`) corre
+  `scripts/backup-schedule.sh`, que compara la hora cada 20 s y una vez por día, a las 23:00
+  (`BACKUP_AT`), ejecuta `scripts/backup-run.sh all` con `BACKUP_ORIGIN=auto` (los archivos llevan
+  `-auto-` en el nombre). `backup-run.sh` es la versión que corre dentro del contenedor: usa
+  `pg_dump "$DATABASE_URL"` y `tar` (busybox, soporta `--exclude`). El servicio `web` instala
+  `postgresql-client` al arrancar (`apk add`) para que la página **Historial de Respaldos**
+  (`/respaldos`, sólo `admin`) pueda crear una copia con el mismo script desde
+  `lib/backups.ts#runBackup` + `app/actions/backups.ts#createBackupNow`. `lib/backups.ts#listBackups`
+  lee `backups/db` y `backups/app` y marca como automáticas las copias con `-auto-`; la página
+  muestra archivo, tipo, origen, fecha y tamaño. Si `pg_dump` no está en el contenedor, el botón
+  devuelve el error del script en el aviso `?err=`. Cada fila de la base ofrece **Descargar**:
+  `app/api/respaldos/[name]/route.ts` sirve el `.dump` (sólo `admin`, valida que el nombre sea un
+  archivo real de `backups/db` y responde 404 a rutas con `/` o `..`) para guardarlo fuera del
+  entorno, porque `backups/` no está en git y desaparece si el sandbox se recrea.
 - **Alcance de los informes**: `reportScope(session)` (`lib/reports.ts`) devuelve la unidad del
   usuario y `''` para el rol `admin`. Con `''` las consultas de los ocho informes se leen como
   `($n = '' OR unit_id = $n)` y `operatorOptions('')` lista los operarios de todas las unidades, así
