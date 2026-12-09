@@ -45,7 +45,7 @@ export async function runHistory({ client: CLIENT, records: RECORDS }) {
   console.log(`Registros a importar: ${SUM.count} · total Gs ${fmt(SUM.total)}`);
   console.log(`  Deuda pagada: ${SUM.paidCount} · Gs ${fmt(SUM.paidTotal)}`);
   console.log(`  Deuda pendiente: ${SUM.pendingCount} · Gs ${fmt(SUM.pendingTotal)}`);
-  console.log(`  Contado (efectivo): ${SUM.cashCount} · Gs ${fmt(SUM.cashTotal)}`);
+  console.log(`  Contado (efectivo/transferencia): ${SUM.cashCount} · Gs ${fmt(SUM.cashTotal)}`);
 
   if (process.argv.includes('--dry-run')) {
     console.log('dry-run: no se escribió nada');
