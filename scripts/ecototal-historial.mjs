@@ -1,0 +1,55 @@
+// Datos del reporte histórico del cliente "Ecototal S.A." (CI/RUC 80084042-9).
+//
+// Cada fila del historial es: [fecha, descripción, chapa, costo, condición, estado].
+// `condición` es la del historial de trabajos (Deuda / Efectivo) y `estado` el de
+// la sección cuentas_por_cobrar del reporte (PAGADO / PENDIENTE).
+export const CLIENT = {
+  name: 'Ecototal S.A.',
+  ci_ruc: '80084042-9',
+  phone: '0974191289',
+  address: 'Km. 16 centro urbano',
+  condition: 'DEUDA',
+  since: '2026-05-10',
+  unit: 'principal',
+  createdBy: 'admin',
+};
+
+export const RECORDS = [
+  ['2026-06-20', 'Montaje, Venta de cubiertas usadas', null, 225000, 'DEUDA', 'PAGADO'],
+  ['2026-06-24', 'Montaje', null, 25000, 'DEUDA', 'PENDIENTE'],
+  ['2026-07-03', 'Montaje', 'AAMW 746', 25000, 'DEUDA', 'PAGADO'],
+  ['2026-07-03', 'Montaje', null, 25000, 'DEUDA', 'PENDIENTE'],
+  ['2026-07-06', 'Vulcanización', 'AALA 141', 60000, 'DEUDA', 'PENDIENTE'],
+  ['2026-09-01', 'Vulcanización', 'AAIA141', 120000, 'DEUDA', 'PENDIENTE'],
+  ['2026-09-01', 'Venta de cubiertas usadas, Montaje, Rotación', null, 690000, 'DEUDA', 'PENDIENTE'],
+  ['2026-09-01', 'Vulcanización', null, 60000, 'DEUDA', 'PENDIENTE'],
+  ['2026-09-02', 'Montaje', 'AADO226', 150000, 'DEUDA', 'PENDIENTE'],
+  ['2026-09-07', 'Montaje, Venta de cubiertas usadas', null, 275000, 'DEUDA', 'PENDIENTE'],
+  ['2026-09-08', 'Montaje', 'AAIA 148', 125000, 'DEUDA', 'PENDIENTE'],
+  ['2026-09-08', 'Montaje', 'AAXC 071', 150000, 'DEUDA', 'PENDIENTE'],
+  ['2026-09-08', 'Montaje', 'ABBG 070', 200000, 'DEUDA', 'PENDIENTE'],
+  ['2026-09-10', 'Vulcanización', 'AAGU 832', 60000, 'DEUDA', 'PENDIENTE'],
+  ['2026-09-10', 'Montaje', 'ABBG 070', 25000, 'DEUDA', 'PENDIENTE'],
+  ['2026-09-14', 'Montaje', 'ABBG 070', 25000, 'DEUDA', 'PENDIENTE'],
+  ['2026-09-17', 'Vulcanización, Montaje', 'AALA 141', 85000, 'DEUDA', 'PENDIENTE'],
+  ['2026-09-18', 'Montaje, Vulcanización, Venta de cubiertas usadas', 'ABBG 070', 285000, 'DEUDA', 'PENDIENTE'],
+  ['2026-09-19', 'Montaje, Venta de cubiertas usadas', null, 225000, 'DEUDA', 'PENDIENTE'],
+  ['2026-09-19', 'Vulcanización', null, 60000, 'DEUDA', 'PENDIENTE'],
+  ['2026-09-25', 'Vulcanización', null, 120000, 'EFECTIVO', 'PAGADO'],
+  ['2026-09-28', 'Montaje, Venta de cubiertas usadas', null, 400000, 'DEUDA', 'PENDIENTE'],
+  ['2026-09-29', 'Vulcanización', 'ABBG 070', 60000, 'DEUDA', 'PENDIENTE'],
+  ['2026-10-02', 'Vulcanización', null, 60000, 'DEUDA', 'PENDIENTE'],
+  ['2026-10-03', 'Vulcanización, Pico p/camión', null, 110000, 'DEUDA', 'PENDIENTE'],
+  ['2026-10-03', 'Vulcanización', null, 60000, 'DEUDA', 'PENDIENTE'],
+  ['2026-10-05', 'Vulcanización, Montaje', null, 360000, 'DEUDA', 'PENDIENTE'],
+  ['2026-10-07', 'Montaje, Venta de cubiertas usadas', null, 225000, 'DEUDA', 'PENDIENTE'],
+  ['2026-10-08', 'Pico p/camión, Montaje, Venta de cubiertas usadas', null, 300000, 'DEUDA', 'PENDIENTE'],
+  ['2026-10-09', 'Montaje, Venta de cubiertas usadas', null, 225000, 'DEUDA', 'PENDIENTE'],
+  ['2026-10-10', 'Montaje', null, 25000, 'DEUDA', 'PENDIENTE'],
+  ['2026-10-13', 'Vulcanización', 'ABBG 070', 60000, 'DEUDA', 'PENDIENTE'],
+  ['2026-10-14', 'Montaje', null, 300000, 'DEUDA', 'PENDIENTE'],
+  ['2026-10-15', 'Vulcanización', null, 60000, 'DEUDA', 'PENDIENTE'],
+  ['2026-10-15', 'Vulcanización', null, 60000, 'DEUDA', 'PENDIENTE'],
+  ['2026-10-16', 'Venta de cubiertas nuevas, Montaje', 'ABBG 070', 4500000, 'DEUDA', 'PENDIENTE'],
+  ['2026-10-16', 'Venta de cubiertas nuevas, Montaje', 'AAIA141', 2250000, 'DEUDA', 'PENDIENTE'],
+];
