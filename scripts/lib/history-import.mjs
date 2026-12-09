@@ -1,9 +1,11 @@
 // Importador histórico reutilizable: cliente + trabajos + líneas + cuentas por cobrar.
 //
-// Lo usan los seeds `seed-brasguay.mjs` y `seed-ecototal.mjs`. Cada registro es
-// [fecha, descripción, chapa, costo, condición, estado]:
+// Lo usan los seeds de cada cliente histórico. Cada registro es
+// [fecha, descripción, chapa, costo, condición, estado, usuario?]:
 //   - condición: 'DEUDA' | 'EFECTIVO' (condición de pago del trabajo).
 //   - estado: 'PAGADO' | 'PENDIENTE' (estado de la cuenta por cobrar del reporte).
+//   - usuario: opcional; quién registró el trabajo (por defecto `CLIENT.createdBy`).
+// Si `CLIENT.vehicles` trae vehículos, se registran en `client_vehicles` (sin duplicar la chapa).
 // Sólo las condiciones DEUDA generan cuenta por cobrar, y las PAGADO generan
 // además su pago en `debt_payments`. No descuenta stock: son registros históricos.
 //
@@ -97,6 +99,22 @@ export async function runHistory({ client: CLIENT, records: RECORDS }) {
       console.log(`Cliente creado: ${CLIENT.name} (id ${clientId}) desde ${CLIENT.since}`);
     }
 
+    for (const vehicle of CLIENT.vehicles || []) {
+      const plate = plateOf(vehicle.plate);
+      if (!plate) continue;
+      const found = await client.query(
+        'SELECT 1 FROM client_vehicles WHERE client_id = $1 AND upper(plate) = upper($2)',
+        [clientId, plate],
+      );
+      if (found.rowCount > 0) continue;
+      await client.query(
+        `INSERT INTO client_vehicles (client_id, brand, model, engine, plate)
+         VALUES ($1, $2, $3, $4, $5)`,
+        [clientId, vehicle.brand || '', vehicle.model || '', vehicle.engine || '', plate],
+      );
+      console.log(`Vehículo registrado: ${plate} ${vehicle.brand || ''}`.trim());
+    }
+
     const jobsFound = (
       await client.query('SELECT count(*)::int AS n FROM jobs WHERE client_id = $1', [clientId])
     ).rows[0].n;
@@ -108,7 +126,7 @@ export async function runHistory({ client: CLIENT, records: RECORDS }) {
 
     let accounts = 0;
     let payments = 0;
-    for (const [date, description, plate, cost, condition, state] of RECORDS) {
+    for (const [date, description, plate, cost, condition, state, createdBy = CLIENT.createdBy] of RECORDS) {
       const chapa = plateOf(plate);
       const total = Number(cost);
       const isDebt = condition === 'DEUDA';
@@ -128,7 +146,7 @@ export async function runHistory({ client: CLIENT, records: RECORDS }) {
           condition,
           total,
           description,
-          CLIENT.createdBy,
+          createdBy,
           CLIENT.unit,
         ],
       );
@@ -162,7 +180,7 @@ export async function runHistory({ client: CLIENT, records: RECORDS }) {
           isPaid ? total : 0,
           isPaid,
           isPaid ? METHOD : '',
-          CLIENT.createdBy,
+          createdBy,
           CLIENT.unit,
         ],
       );
@@ -182,7 +200,7 @@ export async function runHistory({ client: CLIENT, records: RECORDS }) {
             total,
             METHOD,
             'Cobro histórico del reporte',
-            CLIENT.createdBy,
+            createdBy,
             CLIENT.unit,
             date,
           ],
