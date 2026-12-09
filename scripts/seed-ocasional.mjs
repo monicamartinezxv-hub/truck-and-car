@@ -62,11 +62,16 @@ async function main() {
     ).rows[0]?.id;
 
     if (clientId) {
+      await client.query(
+        `UPDATE clients SET phone = $1, payment_condition = $2, client_since = $3::date
+         WHERE id = $4 AND unit_id = $5`,
+        [CLIENT.phone, CLIENT.condition, CLIENT.since, clientId, CLIENT.unit],
+      );
       console.log(`Cliente existente: ${CLIENT.name} (id ${clientId})`);
     } else {
       const inserted = await client.query(
-        `INSERT INTO clients (name, phone, payment_condition, unit_id, created_by, created_at)
-         VALUES ($1, $2, $3, $4, $5, $6::date + time '09:00')
+        `INSERT INTO clients (name, phone, payment_condition, unit_id, created_by, created_at, client_since)
+         VALUES ($1, $2, $3, $4, $5, $6::date + time '09:00', $6::date)
          RETURNING id`,
         [CLIENT.name, CLIENT.phone, CLIENT.condition, CLIENT.unit, CLIENT.createdBy, CLIENT.since],
       );
